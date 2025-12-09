@@ -1,0 +1,36 @@
+2025-12-10 00:34:31,141 - __main__ - INFO - ================================================================================
+2025-12-10 00:34:31,141 - __main__ - INFO - 🤖 Live Trading Bot - Initializing
+2025-12-10 00:34:31,142 - __main__ - INFO - ================================================================================
+2025-12-10 00:34:31,142 - __main__ - INFO - Symbol: XAUUSD
+2025-12-10 00:34:31,142 - __main__ - INFO - Timeframe: M15
+2025-12-10 00:34:31,142 - __main__ - INFO - Threshold: $18
+2025-12-10 00:34:31,142 - __main__ - INFO - Risk: 1.0%
+2025-12-10 00:34:31,143 - __main__ - INFO - RR: 1:1.0
+2025-12-10 00:34:31,143 - __main__ - INFO - Mode: DEMO
+2025-12-10 00:34:31,143 - __main__ - INFO - Dry Run: NO
+2025-12-10 00:34:31,143 - __main__ - INFO - ================================================================================
+2025-12-10 00:34:31,157 - mt5_connector - INFO - ✅ Connected to MT5
+2025-12-10 00:34:31,157 - mt5_connector - INFO -    Account: 229515
+2025-12-10 00:34:31,157 - mt5_connector - INFO -    Balance: $949,168.83
+2025-12-10 00:34:31,158 - mt5_connector - INFO -    Equity: $948,175.69
+2025-12-10 00:34:31,158 - mt5_connector - INFO -    Server: FusionMarkets-Demo
+2025-12-10 00:34:31,158 - trading_engine - INFO - Trading Engine initialized
+2025-12-10 00:34:31,158 - __main__ - INFO - ✅ Bot initialized successfully
+2025-12-10 00:34:31,158 - __main__ - INFO - 🚀 Bot started - Entering main loop
+2025-12-10 00:34:31,158 - __main__ - INFO - Loop interval: 15 seconds
+2025-12-10 00:34:31,158 - __main__ - INFO - Check new candle only: True
+2025-12-10 00:34:31,158 - __main__ - INFO - ================================================================================
+2025-12-10 00:34:38,423 - __main__ - INFO - 
+⚠️ Received signal to stop
+2025-12-10 00:34:38,424 - __main__ - INFO - Shutting down bot...
+2025-12-10 00:34:38,424 - __main__ - INFO - ================================================================================
+2025-12-10 00:34:38,424 - __main__ - INFO - 📊 Final Statistics:
+2025-12-10 00:34:38,424 - __main__ - INFO -    Total Trades: 0
+2025-12-10 00:34:38,424 - __main__ - INFO -    Open Positions: 0
+2025-12-10 00:34:38,424 - __main__ - INFO -    Closed Positions: 0
+2025-12-10 00:34:38,424 - __main__ - INFO -    Balance: $949,168.83
+2025-12-10 00:34:38,425 - __main__ - INFO -    Equity: $948,163.96
+2025-12-10 00:34:38,425 - __main__ - INFO -    Profit: $-1,004.87
+2025-12-10 00:34:38,425 - __main__ - INFO - ================================================================================
+2025-12-10 00:34:38,425 - mt5_connector - INFO - Disconnected from MT5
+2025-12-10 00:34:38,425 - __main__ - INFO - ✅ Bot shutdown complete
