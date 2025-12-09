@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 from typing import Dict
 import pandas as pd
 import signal
+import MetaTrader5 as mt5
 
 import config
 from mt5_connector import MT5Connector
@@ -18,20 +19,71 @@ from trading_engine import TradingEngine
 from save_file_gold import log as save_log, save_trade_to_csv, save_position_close, get_daily_stats
 
 
+# متغیر global برای ذخیره اختلاف زمانی سرور
+SERVER_TIME_OFFSET = None
+
+
+class BrokerTimeFormatter(logging.Formatter):
+    """Formatter سفارشی که زمان را به ساعت سرور بروکر تبدیل می‌کند"""
+    
+    def formatTime(self, record, datefmt=None):
+        """تبدیل زمان به ساعت سرور بروکر"""
+        if SERVER_TIME_OFFSET is not None:
+            # تبدیل به ساعت سرور
+            ct = datetime.fromtimestamp(record.created) + SERVER_TIME_OFFSET
+        else:
+            # اگر هنوز اختلاف زمانی محاسبه نشده، از ساعت local استفاده کن
+            ct = datetime.fromtimestamp(record.created)
+        
+        if datefmt:
+            s = ct.strftime(datefmt)
+        else:
+            s = ct.strftime("%Y-%m-%d %H:%M:%S")
+        
+        return s
+
+
+def get_server_time_offset():
+    """محاسبه اختلاف زمانی بین کامپیوتر و سرور بروکر"""
+    try:
+        # دریافت یک کندل از سرور
+        rates = mt5.copy_rates_from_pos("XAUUSD", mt5.TIMEFRAME_M1, 0, 1)
+        if rates is not None and len(rates) > 0:
+            # زمان سرور (آخرین کندل)
+            server_time = pd.to_datetime(rates[0]['time'], unit='s')
+            # زمان محلی
+            local_time = datetime.now()
+            # محاسبه اختلاف
+            offset = server_time - local_time
+            return offset
+    except:
+        pass
+    
+    return timedelta(0)  # اگر نتوانست، 0 برگردان
+
+
 # تنظیم logging
 def setup_logging():
-    """تنظیم سیستم لاگ"""
+    """تنظیم سیستم لاگ با ساعت سرور بروکر"""
+    global SERVER_TIME_OFFSET
+    
+    # محاسبه اختلاف زمانی (بعد از initialize MT5)
+    SERVER_TIME_OFFSET = get_server_time_offset()
+    
     log_format = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    
+    # استفاده از formatter سفارشی
+    formatter = BrokerTimeFormatter(log_format)
     
     # Console handler
     console_handler = logging.StreamHandler(sys.stdout)
     console_handler.setLevel(logging.INFO)
-    console_handler.setFormatter(logging.Formatter(log_format))
+    console_handler.setFormatter(formatter)
     
     # File handler
     file_handler = logging.FileHandler(config.LOG_FILE, encoding='utf-8')
     file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(logging.Formatter(log_format))
+    file_handler.setFormatter(formatter)
     
     # Root logger
     root_logger = logging.getLogger()
@@ -42,7 +94,8 @@ def setup_logging():
     return logging.getLogger(__name__)
 
 
-logger = setup_logging()
+# راه‌اندازی اولیه logger (بدون ساعت سرور)
+logger = logging.getLogger(__name__)
 
 
 class LiveTradingBot:
@@ -56,7 +109,19 @@ class LiveTradingBot:
         
     def initialize(self) -> bool:
         """راه‌اندازی ربات"""
+        global logger
         try:
+            # اتصال به MT5 (بدون نیاز به account/password/server)
+            # فقط باید MT5 Terminal باز و لاگین شده باشد
+            self.mt5 = MT5Connector()
+            
+            if not self.mt5.connect():
+                print("❌ Failed to connect to MT5 - Make sure MT5 Terminal is open and logged in")
+                return False
+            
+            # حالا که MT5 متصل شد، logging را با ساعت سرور راه‌اندازی می‌کنیم
+            logger = setup_logging()
+            
             logger.info("="*80)
             logger.info("🤖 Live Trading Bot - Initializing")
             logger.info("="*80)
@@ -67,6 +132,12 @@ class LiveTradingBot:
             logger.info(f"RR: 1:{config.WIN_RATIO}")
             logger.info(f"Mode: {'DEMO' if config.DEMO_MODE else 'LIVE'}")
             logger.info(f"Dry Run: {'YES' if config.DRY_RUN else 'NO'}")
+            
+            # نمایش اختلاف زمانی
+            if SERVER_TIME_OFFSET:
+                offset_hours = SERVER_TIME_OFFSET.total_seconds() / 3600
+                logger.info(f"⏰ Server Time Offset: {offset_hours:+.1f} hours")
+            
             logger.info("="*80)
             
             # لاگ با رنگ
@@ -75,14 +146,6 @@ class LiveTradingBot:
             save_log(f"Symbol: {config.SYMBOL} | Timeframe: M{config.TIMEFRAME_M15} | Threshold: ${config.THRESHOLD}", color='cyan')
             save_log(f"Risk: {config.RISK_PERCENT}% | RR: 1:{config.WIN_RATIO}", color='cyan')
             save_log("="*80, color='cyan')
-            
-            # اتصال به MT5 (بدون نیاز به account/password/server)
-            # فقط باید MT5 Terminal باز و لاگین شده باشد
-            self.mt5 = MT5Connector()
-            
-            if not self.mt5.connect():
-                logger.error("Failed to connect to MT5 - Make sure MT5 Terminal is open and logged in")
-                return False
             
             # ایجاد موتور معاملاتی
             self.engine = TradingEngine(self.mt5, config)
